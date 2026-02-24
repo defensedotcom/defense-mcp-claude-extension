@@ -1,0 +1,21 @@
+{
+  "name": "defense-mcp-desktop",
+  "version": "1.0.3",
+  "description": "Claude Desktop Extension for Defense.com threat intelligence",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "pack": "npx @anthropic-ai/mcpb pack"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0"
+  },
+  "author": "Defense.com",
+  "license": "MIT"
+}

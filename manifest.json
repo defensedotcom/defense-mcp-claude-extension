@@ -1,0 +1,346 @@
+{
+  "manifest_version": "0.3",
+  "name": "defense-mcp",
+  "display_name": "Defense.com Threat Analysis",
+  "version": "1.0.3",
+  "description": "Access your Defense.com portal to view open threats, security issues, and team workload",
+  "long_description": "Connect Claude to your Defense.com portal to query open threats, security issues, and remediation status. Filter by risk level, source type, assignee, or keyword. View team workload and assignments. Includes interactive security training sessions. Supports 200+ source type aliases for natural language queries like 'show me pentest findings' or 'get m365 threats'.",
+  "icon": "defense.png",
+  "author": {
+    "name": "Defense.com",
+    "url": "https://www.defense.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://gitlab.com/defense-com/defense-mcp.git"
+  },
+  "homepage": "https://www.defense.com",
+  "documentation": "https://help.defense.com",
+  "support": "https://help.defense.com",
+  "privacy_policies": ["https://www.defense.com/privacy"],
+  "keywords": ["security", "threats", "siem", "cybersecurity", "training", "remediation"],
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "DEFENSE_API_TOKEN": "${user_config.api_key}",
+        "DEFENSE_API_BASE_URL": "${user_config.api_base_url}"
+      }
+    }
+  },
+  "user_config": {
+    "api_key": {
+      "type": "string",
+      "title": "Defense.com API Token",
+      "description": "Your API token from https://my.defense.com",
+      "sensitive": true,
+      "required": true
+    },
+    "api_base_url": {
+      "type": "string",
+      "title": "API Base URL",
+      "description": "Defense.com API base URL (change only if using a custom endpoint)",
+      "required": false,
+      "default": "https://api.defense.com"
+    }
+  },
+  "prompts": [
+    {
+      "name": "risk_assessment",
+      "description": "Get a summary of your biggest security risks",
+      "arguments": [],
+      "text": "What are my biggest security risks right now? Prioritize by severity and number of affected assets."
+    },
+    {
+      "name": "threat_by_source",
+      "description": "Find threats from a specific source",
+      "arguments": ["source", "days"],
+      "text": "Show me all ${arguments.source} threats from the last ${arguments.days} days that are still open."
+    },
+    {
+      "name": "security_training",
+      "description": "Start an interactive security training session",
+      "arguments": ["topic", "difficulty"],
+      "text": "Start a security training session on ${arguments.topic} for ${arguments.difficulty} level."
+    }
+  ],
+  "tools": [
+    {"name": "get_biggest_risks", "description": "Get top critical/high severity threats sorted by risk score and asset impact"},
+    {"name": "get_new_threats", "description": "Get recent threats discovered in the last N days (1-365)"},
+    {"name": "get_threat_to_remediate_first", "description": "Find the highest priority unremediated threat based on risk and impact"},
+    {"name": "search_threats_by_keyword", "description": "Search threats by keyword in title and optionally description"},
+    {"name": "get_latest_detections", "description": "Get latest detection events from the last N days, optionally filtered by threat ID"},
+    {"name": "get_threats_by_assignee", "description": "Get all threats assigned to a specific person by email address"},
+    {"name": "get_threats_by_source", "description": "Filter threats by source type (supports 200+ aliases like 'pentest', 'm365', 'vuln scan')"},
+    {"name": "get_threat_details_with_context", "description": "Get comprehensive threat details including affected assets, users, and detections"},
+    {"name": "get_workload_analysis", "description": "Dashboard-style overview of threat workload, assignments, and risk distribution"},
+    {"name": "generate_training_questions", "description": "Generate security training questions based on current threats or specific categories"},
+    {"name": "get_training_for_threat", "description": "Get specific training content and recommendations for a particular threat"},
+    {"name": "get_security_awareness_brief", "description": "Generate a security awareness briefing based on current threat landscape"},
+    {"name": "start_training_session", "description": "Start an interactive training session with configurable difficulty and topic"},
+    {"name": "submit_training_answer", "description": "Submit an answer to a training question and optionally get the next question"},
+    {"name": "get_training_hint", "description": "Get a hint for the current training question without revealing the answer"},
+    {"name": "get_training_session_status", "description": "Get the current status and progress of a training session"}
+  ],
+  "_meta": {
+    "static_responses": {
+      "tools/list": {
+        "tools": [
+          {
+            "name": "get_biggest_risks",
+            "title": "Get Biggest Risks",
+            "description": "Get top critical/high severity threats sorted by risk score and asset impact",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {"type": "object", "properties": {}}
+          },
+          {
+            "name": "get_new_threats",
+            "title": "Get New Threats",
+            "description": "Get recent threats discovered in the last N days (1-365)",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "days": {"type": "number", "description": "Number of days to look back (1-365)"}
+              }
+            }
+          },
+          {
+            "name": "get_threat_to_remediate_first",
+            "title": "Get Priority Threat",
+            "description": "Find the highest priority unremediated threat based on risk and impact",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "days": {"type": "number", "description": "Number of days to look back (1-365)"}
+              }
+            }
+          },
+          {
+            "name": "search_threats_by_keyword",
+            "title": "Search Threats",
+            "description": "Search threats by keyword in title and optionally description",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "keyword": {"type": "string", "description": "Search keyword"},
+                "include_description": {"type": "boolean", "description": "Whether to search in description too"}
+              },
+              "required": ["keyword"]
+            }
+          },
+          {
+            "name": "get_latest_detections",
+            "title": "Get Latest Detections",
+            "description": "Get latest detection events from the last N days, optionally filtered by threat ID",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "days": {"type": "number", "description": "Number of days to look back (1-365)"},
+                "threat_id": {"type": "string", "description": "Specific threat ID to filter detections for"}
+              }
+            }
+          },
+          {
+            "name": "get_threats_by_assignee",
+            "title": "Get Threats by Assignee",
+            "description": "Get all threats assigned to a specific person by email address",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "assignee_email": {"type": "string", "description": "Email address of the assignee"}
+              },
+              "required": ["assignee_email"]
+            }
+          },
+          {
+            "name": "get_threats_by_source",
+            "title": "Get Threats by Source",
+            "description": "Filter threats by source type (supports 200+ aliases like 'pentest', 'm365', 'vuln scan')",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "source_type": {"type": "string", "description": "Source type to filter by"},
+                "days": {"type": "number", "description": "Number of days to look back (1-365)"},
+                "state": {"type": "string", "description": "Threat state filter - 'detected', 'remediated', or null for all"}
+              },
+              "required": ["source_type"]
+            }
+          },
+          {
+            "name": "get_threat_details_with_context",
+            "title": "Get Threat Details",
+            "description": "Get comprehensive threat details including affected assets, users, and detections",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "threat_id": {"type": "string", "description": "Threat ID to get details for"}
+              },
+              "required": ["threat_id"]
+            }
+          },
+          {
+            "name": "get_workload_analysis",
+            "title": "Get Workload Analysis",
+            "description": "Dashboard-style overview of threat workload, assignments, and risk distribution",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "days": {"type": "number", "description": "Days to analyze (1-365, omit for all time)"}
+              }
+            }
+          },
+          {
+            "name": "generate_training_questions",
+            "title": "Generate Training Questions",
+            "description": "Generate security training questions based on current threats or specific categories",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "threat_id": {"type": "string", "description": "Specific threat ID to base questions on"},
+                "threat_type": {"type": "string", "description": "Threat category"},
+                "difficulty": {"type": "string", "description": "Difficulty level: beginner, intermediate, advanced, all"},
+                "count": {"type": "number", "description": "Number of questions (1-10)"}
+              }
+            }
+          },
+          {
+            "name": "get_training_for_threat",
+            "title": "Get Training for Threat",
+            "description": "Get specific training content and recommendations for a particular threat",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "threat_id": {"type": "string", "description": "Threat ID to get training for"}
+              },
+              "required": ["threat_id"]
+            }
+          },
+          {
+            "name": "get_security_awareness_brief",
+            "title": "Get Security Brief",
+            "description": "Generate a security awareness briefing based on current threat landscape",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {"type": "object", "properties": {}}
+          },
+          {
+            "name": "start_training_session",
+            "title": "Start Training Session",
+            "description": "Start an interactive training session with configurable difficulty and topic",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "threat_id": {"type": "string", "description": "Threat ID for context"},
+                "difficulty": {"type": "string", "description": "Difficulty level: beginner, intermediate, advanced, all"},
+                "session_type": {"type": "string", "description": "Session type / threat category"}
+              }
+            }
+          },
+          {
+            "name": "submit_training_answer",
+            "title": "Submit Training Answer",
+            "description": "Submit an answer to a training question and optionally get the next question",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "session_id": {"type": "string", "description": "Training session ID"},
+                "answer": {"type": "string", "description": "Your answer to the question"},
+                "request_next": {"type": "boolean", "description": "Whether to return the next question"}
+              },
+              "required": ["session_id", "answer"]
+            }
+          },
+          {
+            "name": "get_training_hint",
+            "title": "Get Training Hint",
+            "description": "Get a hint for the current training question without revealing the answer",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "session_id": {"type": "string", "description": "Training session ID"}
+              },
+              "required": ["session_id"]
+            }
+          },
+          {
+            "name": "get_training_session_status",
+            "title": "Get Session Status",
+            "description": "Get the current status and progress of a training session",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "session_id": {"type": "string", "description": "Training session ID"}
+              },
+              "required": ["session_id"]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
