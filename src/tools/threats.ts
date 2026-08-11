@@ -163,17 +163,6 @@ export async function getLatestDetections(
 
   try {
     const client = getDefenseClient();
-    let allThreats: Record<string, unknown>[];
-
-    if (threatId) {
-      const resp = await client.getThreats(undefined, true);
-      allThreats = (resp.results ?? []) as Record<string, unknown>[];
-    } else {
-      const dateFilters = getDateRangeFilters(days);
-      const resp = await client.getThreats(dateFilters, true);
-      allThreats = (resp.results ?? []) as Record<string, unknown>[];
-    }
-
     const recentDetections: DetectionData[] = [];
     const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
@@ -181,36 +170,87 @@ export async function getLatestDetections(
     let targetThreatTitle: string | null = null;
     let targetThreatRiskScore: string | null = null;
 
-    for (const threat of allThreats) {
-      if (threatId && threat.id !== threatId) continue;
-
-      if (threatId && threat.id === threatId) {
-        targetThreatTotalDetections =
-          (threat.detections_count as number) ?? 0;
-        targetThreatTitle = (threat.title as string) ?? null;
-        targetThreatRiskScore = (threat.risk_score as string) ?? null;
+    if (threatId) {
+      const threat = await client.getThreatById(threatId);
+      if (!threat) {
+        return { error: `Threat ${threatId} not found`, detections: [] };
       }
 
-      const latestDetection = threat.latest_detection as
-        | Record<string, unknown>
-        | undefined;
-      if (!latestDetection) continue;
+      targetThreatTotalDetections = (threat.detections_count as number) ?? 0;
+      targetThreatTitle = (threat.title as string) ?? null;
+      targetThreatRiskScore = (threat.risk_score as string) ?? null;
 
-      const createdAtStr = latestDetection.created_at as string | undefined;
-      if (!createdAtStr) continue;
+      // detections are newest-first; stop once a page crosses the cutoff
+      let page = 1;
+      while (page <= 1000) {
+        const detectionsData = await client.fetchSubResource(
+          threatId,
+          "detections",
+          page
+        );
+        const detections = (detectionsData.results ?? []) as Record<
+          string,
+          unknown
+        >[];
+        if (detections.length === 0) break;
 
-      const threatDate = parseRfc3339Date(createdAtStr);
-      if (threatDate && threatDate >= cutoffDate) {
-        recentDetections.push({
-          id: latestDetection.id as string,
-          created_at: latestDetection.created_at as string,
-          updated_at: latestDetection.updated_at as string,
-          assets_count: (latestDetection.assets_count as number) ?? 0,
-          users_count: (latestDetection.users_count as number) ?? 0,
-          threat_id: threat.id as string,
-          threat_title: threat.title as string,
-          threat_risk_score: threat.risk_score as string,
-        });
+        let pageCrossedCutoff = false;
+        for (const detection of detections) {
+          const createdAtStr = detection.created_at as string | undefined;
+          if (!createdAtStr) continue;
+
+          const detectionDate = parseRfc3339Date(createdAtStr);
+          if (!detectionDate || detectionDate < cutoffDate) {
+            pageCrossedCutoff = true;
+            continue;
+          }
+
+          recentDetections.push({
+            id: detection.id as string,
+            created_at: detection.created_at as string,
+            updated_at: detection.updated_at as string,
+            assets_count: (detection.assets_count as number) ?? 0,
+            users_count: (detection.users_count as number) ?? 0,
+            threat_id: threatId,
+            threat_title: targetThreatTitle ?? undefined,
+            threat_risk_score: targetThreatRiskScore ?? undefined,
+          });
+        }
+
+        const totalPages = (detectionsData.total_pages as number) ?? 1;
+        if (pageCrossedCutoff || page >= totalPages) break;
+        page++;
+      }
+    } else {
+      // API after/before filter by threat creation date, so filter detections client-side
+      const resp = await client.getThreats(
+        { "filter[aasm_state]": "detected" },
+        true
+      );
+      const allThreats = (resp.results ?? []) as Record<string, unknown>[];
+
+      for (const threat of allThreats) {
+        const latestDetection = threat.latest_detection as
+          | Record<string, unknown>
+          | undefined;
+        if (!latestDetection) continue;
+
+        const createdAtStr = latestDetection.created_at as string | undefined;
+        if (!createdAtStr) continue;
+
+        const detectionDate = parseRfc3339Date(createdAtStr);
+        if (detectionDate && detectionDate >= cutoffDate) {
+          recentDetections.push({
+            id: latestDetection.id as string,
+            created_at: latestDetection.created_at as string,
+            updated_at: latestDetection.updated_at as string,
+            assets_count: (latestDetection.assets_count as number) ?? 0,
+            users_count: (latestDetection.users_count as number) ?? 0,
+            threat_id: threat.id as string,
+            threat_title: threat.title as string,
+            threat_risk_score: threat.risk_score as string,
+          });
+        }
       }
     }
 
@@ -219,8 +259,8 @@ export async function getLatestDetections(
     );
 
     const filteringMethod = threatId
-      ? "full_scan_for_specific_threat"
-      : "server_side_date_filters";
+      ? "per_threat_detections_endpoint"
+      : "open_threats_scan_latest_detection_filter";
 
     const result: Record<string, unknown> = {
       detections: recentDetections,

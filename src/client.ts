@@ -88,9 +88,11 @@ export class DefenseClient {
 
   async fetchSubResource(
     threatId: string,
-    resource: string
+    resource: string,
+    page?: number
   ): Promise<Record<string, unknown>> {
-    const url = `${this.baseUrl}/v1/threats/${threatId}/${resource}`;
+    const pageParam = page ? `?page=${page}` : "";
+    const url = `${this.baseUrl}/v1/threats/${threatId}/${resource}${pageParam}`;
     try {
       return await this.fetchJson(url);
     } catch {

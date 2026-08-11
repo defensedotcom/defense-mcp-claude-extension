@@ -1,6 +1,6 @@
 {
   "name": "defense-mcp-desktop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Claude Desktop Extension for Defense.com threat intelligence",
   "type": "module",
   "main": "dist/index.js",
